@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Training Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg:         #ffffff;
+    --surface:    #f6f6f6;
+    --surface-2:  #fafafa;
+    --border:     #e5e5e5;
+    --border-2:   #d4d4d4;
+    --text:       #111111;
+    --text-dim:   #6b6b6b;
+    --text-faint: #a3a3a3;
+    --blue:       #2e5cff;
+    --pink:       #ff2d87;
+    --danger:     #e53935;
+    --green:      #1f9d50;
+    --amber:      #c47f00;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Archivo', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px 28px 80px;
+  }
+
+  /* ---------- TOPBAR ---------- */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+  .logo {
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo .dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    background: var(--blue);
+    border-radius: 50%;
+  }
+  .topbar-right { display: flex; align-items: center; gap: 14px; }
+  .topbar-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  .icon-btn {
+    background: var(--surface);
+    border: none;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-btn:hover { background: var(--border); }
+
+  /* ---------- WEEK NAV ---------- */
+  .week-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .week-title {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .week-range {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+    margin-top: 4px;
+  }
+  .week-actions { display: flex; gap: 8px; align-items: center; }
+  .nav-btn {
+    background: var(--surface);
+    border: none;
+    color: var(--text);
+    width: 40px; height: 40px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 18px;
+    transition: background 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-btn:hover { background: var(--border); }
+  .today-btn {
+    background: var(--surface);
+    border: none;
+    color: var(--text);
+    padding: 0 18px;
+    height: 40px;
+    border-radius: 999px;
+    font-family: 'Archivo', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .today-btn:hover { background: var(--border); }
+
+  /* ---------- CHART ---------- */
+  .chart-card {
+    background: var(--surface);
+    border-radius: 18px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+  }
+  .chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chart-head h3 {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .chart-head .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+  }
+  .chart-wrap {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 100px;
+    position: relative;
+  }
+  .chart-bar-group {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    cursor: pointer;
+    position: relative;
+  }
+  .chart-bar {
+    width: 100%;
+    background: var(--border-2);
+    border-radius: 4px 4px 0 0;
+    transition: background 0.2s ease;
+    min-height: 2px;
+  }
+  .chart-bar.current { background: var(--blue); }
+  .chart-bar-group:hover .chart-bar { background: var(--text); }
+  .chart-bar-group:hover .chart-bar.current { background: var(--blue); }
+  .chart-tooltip {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--text);
+    color: #fff;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    margin-bottom: 6px;
+    letter-spacing: 0.03em;
+    z-index: 10;
+  }
+  .chart-bar-group:hover .chart-tooltip { opacity: 1; }
+
+  /* ---------- WEEK SUMMARY ---------- */
+  .week-summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .summary-stat {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .summary-stat.featured { background: var(--text); color: #fff; }
+  .summary-stat.featured .label { color: rgba(255,255,255,0.6); }
+  .summary-stat .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+  .summary-stat .value {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .summary-stat .unit {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-dim);
+    margin-left: 4px;
+  }
+  .summary-stat.featured .unit { color: rgba(255,255,255,0.6); }
+  .projection {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: rgba(255,255,255,0.6);
+    margin-top: 9px;
+    line-height: 1.4;
+  }
+  @media (max-width: 700px) {
+    .week-summary { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* ---------- STREAKS ---------- */
+  .streak-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .streak-chip {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 12px 18px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .streak-chip .num {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .streak-chip .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  /* ---------- DAY GRID ---------- */
+  .day-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 900px) {
+    .day-grid { grid-template-columns: 1fr; }
+  }
+
+  .day {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 200px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    border: 2px solid transparent;
+  }
+  .day:hover { background: var(--surface-2); }
+  .day.today { border-color: var(--blue); }
+  .day.has-entry { background: #fff; border-color: var(--border); }
+  .day.editing { border-color: var(--pink); background: #fff; }
+
+  .day-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .day-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .day-num {
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--text);
+  }
+  .day-mileage {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .day-mileage .mi {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-dim);
+    margin-left: 2px;
+  }
+  .day-mileage.empty {
+    color: var(--text-faint);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .day-notes-wrap {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .day-session {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .session-meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .session-text {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .day-session .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--blue);
+    font-weight: 600;
+  }
+  .day-session .tag.pm { color: var(--pink); }
+  .type-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 2px 5px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .type-easy     { background: var(--surface);              color: var(--text-dim); }
+  .type-long     { background: rgba(46,92,255,0.12);        color: var(--blue); }
+  .type-workout  { background: rgba(255,45,135,0.12);       color: var(--pink); }
+  .type-recovery { background: rgba(31,157,80,0.14);        color: var(--green); }
+  .type-race     { background: rgba(196,127,0,0.14);        color: var(--amber); }
+  .has-entry .type-easy { background: var(--surface-2); }
+  .pace-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+  .pace-chip.off-pace {
+    color: var(--danger);
+    font-weight: 700;
+  }
+  .day-lift {
+    font-size: 11px;
+    color: var(--pink);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .day-niggle {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--danger);
+  }
+
+  /* ---------- DAY EDITOR ---------- */
+  .editor {
+    background: var(--surface);
+    border-radius: 18px;
+    padding: 24px;
+    margin-bottom: 24px;
+    display: none;
+  }
+  .editor.open { display: block; }
+  .editor-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .editor-head h3 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .close-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 22px;
+    cursor: pointer;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    transition: background 0.2s ease;
+  }
+  .close-btn:hover { background: var(--border); color: var(--text); }
+
+  .session-block {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+  .session-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  .session-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .session-tag.pm { color: var(--pink); }
+  .session-row {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+    align-items: start;
+  }
+  .session-row:last-child { margin-bottom: 0; }
+  @media (max-width: 600px) {
+    .session-row { grid-template-columns: 1fr; gap: 4px; }
+  }
+  .session-row label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    padding-top: 12px;
+  }
+  @media (max-width: 600px) { .session-row label { padding-top: 0; } }
+
+  .add-pm {
+    background: transparent;
+    border: 1.5px dashed var(--border-2);
+    color: var(--text-dim);
+    padding: 10px;
+    width: 100%;
+    border-radius: 12px;
+    font-family: 'Archivo', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-bottom: 12px;
+  }
+  .add-pm:hover { border-color: var(--text-dim); color: var(--text); }
+  .remove-pm {
+    background: transparent;
+    border: none;
+    color: var(--text-faint);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .remove-pm:hover { color: var(--danger); }
+
+  input, textarea, select {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Archivo', sans-serif;
+    font-size: 14px;
+    padding: 9px 11px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    width: 100%;
+  }
+  input::placeholder, textarea::placeholder { color: var(--text-faint); }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(46,92,255,0.12);
+  }
+  textarea { resize: vertical; min-height: 60px; line-height: 1.5; }
+  .input-narrow { max-width: 180px; }
+
+  .extras {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px 18px;
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .extras-row {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+    align-items: center;
+  }
+  .extras-row:last-child { margin-bottom: 0; }
+  @media (max-width: 600px) {
+    .extras-row { grid-template-columns: 1fr; gap: 4px; align-items: start; }
+  }
+  .extras-row label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+  }
+
+  /* ---------- COLLAPSIBLE SECTIONS ---------- */
+  .collapse {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+  .collapse summary {
+    padding: 14px 18px;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .collapse summary::-webkit-details-marker { display: none; }
+  .collapse summary::after { content: '+'; font-size: 15px; }
+  .collapse[open] summary::after { content: '\2212'; }
+  .collapse-body { padding: 4px 18px 16px; }
+  .collapse-badge { color: var(--pink); letter-spacing: 0.05em; }
+
+  .niggle-row {
+    display: grid;
+    grid-template-columns: 1fr 150px 34px;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  @media (max-width: 600px) {
+    .niggle-row { grid-template-columns: 1fr 1fr 34px; }
+  }
+
+  .editor-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .btn {
+    background: var(--text);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    font-family: 'Archivo', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 12px 22px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .btn:hover { background: #000; }
+  .btn.ghost { background: transparent; color: var(--text-dim); }
+  .btn.ghost:hover { background: var(--surface); color: var(--text); }
+  .btn.danger { background: transparent; color: var(--danger); }
+  .btn.danger:hover { background: #ffeaea; }
+
+  /* ---------- REFLECTION ---------- */
+  .reflection {
+    background: var(--surface);
+    border-radius: 18px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .reflection h3 {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+  }
+  .reflection textarea {
+    background: #fff;
+    min-height: 90px;
+  }
+  .goal-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .goal-row label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .goal-row input { max-width: 110px; background: #fff; }
+  .goal-status {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.03em;
+  }
+  .goal-status.over { color: var(--green); }
+  .goal-status.under { color: var(--danger); }
+  .reflection .save-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    gap: 10px;
+  }
+  .save-status {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    letter-spacing: 0.05em;
+  }
+  .save-status.saved { color: var(--blue); }
+
+  /* ---------- TOOLBAR ---------- */
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .toolbar-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill-btn {
+    background: var(--surface);
+    border: none;
+    color: var(--text);
+    padding: 10px 18px;
+    cursor: pointer;
+    font-family: 'Archivo', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-radius: 999px;
+    transition: background 0.2s ease;
+  }
+  .pill-btn:hover { background: var(--border); }
+  .pill-btn.danger { color: var(--danger); }
+  .pill-btn.danger:hover { background: #ffeaea; }
+  .pill-btn.primary { background: var(--blue); color: #fff; }
+  .pill-btn.primary:hover { background: #1a48e6; }
+
+  /* ---------- MODALS ---------- */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(17,17,17,0.45);
+    display: none;
+    z-index: 600;
+    padding: 40px 20px;
+    overflow-y: auto;
+  }
+  .modal-overlay.open { display: flex; align-items: flex-start; justify-content: center; }
+  .modal {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+    width: 100%;
+    max-width: 560px;
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .modal-head h3 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .modal-section { margin-bottom: 24px; }
+  .modal-section:last-of-type { margin-bottom: 0; }
+  .modal-section h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+  .hint {
+    font-size: 11px;
+    color: var(--text-faint);
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+  .shoe-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .shoe-row .shoe-name { font-weight: 600; flex: 1; min-width: 100px; }
+  .shoe-row.retired .shoe-name { color: var(--text-faint); text-decoration: line-through; }
+  .shoe-miles {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .shoe-miles.shoe-warn { color: var(--danger); font-weight: 700; }
+  .mini-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text);
+    width: auto;
+  }
+  .mini-btn:hover { background: var(--border); }
+  .mini-btn.danger { color: var(--danger); }
+  .mini-btn.danger:hover { background: #ffeaea; }
+  .shoe-add { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .shoe-add input { flex: 1; min-width: 110px; }
+  .music-row {
+    display: grid;
+    grid-template-columns: 96px 1fr auto;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: baseline;
+  }
+  .music-row:last-child { border-bottom: none; }
+  .music-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.03em;
+  }
+  .music-song { font-weight: 500; word-break: break-word; }
+  .music-miles {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  /* ---------- TOAST ---------- */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--text);
+    color: #fff;
+    padding: 12px 22px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 1000;
+    pointer-events: none;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo"><span class="dot"></span>Training Log</div>
+    <div class="topbar-right">
+      <div class="topbar-meta" id="today-label"></div>
+      <button class="icon-btn" id="settings-btn" title="Settings">&#9881;</button>
+    </div>
+  </div>
+
+  <!-- MILEAGE CHART -->
+  <div class="chart-card">
+    <div class="chart-head">
+      <h3 id="chart-title">Weekly mileage</h3>
+      <div class="meta" id="chart-meta">— last 16 weeks</div>
+    </div>
+    <div class="chart-wrap" id="chart"></div>
+  </div>
+
+  <!-- WEEK NAV -->
+  <div class="week-nav">
+    <div>
+      <div class="week-title" id="week-title">Week of —</div>
+      <div class="week-range" id="week-range"></div>
+    </div>
+    <div class="week-actions">
+      <button class="nav-btn" id="prev-week" title="Previous week (←)">‹</button>
+      <button class="today-btn" id="today-week">This week</button>
+      <button class="nav-btn" id="next-week" title="Next week (→)">›</button>
+    </div>
+  </div>
+
+  <!-- WEEK SUMMARY -->
+  <div class="week-summary">
+    <div class="summary-stat featured">
+      <div class="label">Weekly mileage</div>
+      <div class="value"><span id="sum-miles">0</span><span class="unit">mi</span></div>
+      <div class="projection" id="projection" style="display:none;"></div>
+    </div>
+    <div class="summary-stat">
+      <div class="label">Days run</div>
+      <div class="value"><span id="sum-days">0</span><span class="unit">/ 7</span></div>
+    </div>
+    <div class="summary-stat">
+      <div class="label">Lifts</div>
+      <div class="value" id="sum-lifts">0</div>
+    </div>
+    <div class="summary-stat">
+      <div class="label">4-wk avg</div>
+      <div class="value"><span id="sum-avg">0</span><span class="unit">mi</span></div>
+    </div>
+  </div>
+
+  <!-- STREAKS -->
+  <div class="streak-row">
+    <div class="streak-chip">
+      <span class="num" id="streak-days">0</span>
+      <span class="lbl">day run streak</span>
+    </div>
+    <div class="streak-chip">
+      <span class="num" id="streak-weeks">0</span>
+      <span class="lbl">wk streak &ge; <span id="streak-weeks-thr">70</span> mi</span>
+    </div>
+  </div>
+
+  <!-- DAY GRID -->
+  <div class="day-grid" id="day-grid"></div>
+
+  <!-- DAY EDITOR -->
+  <div class="editor" id="editor">
+    <div class="editor-head">
+      <h3 id="editor-title">—</h3>
+      <button class="close-btn" id="close-editor" title="Close (Esc)">×</button>
+    </div>
+
+    <!-- AM Session -->
+    <div class="session-block">
+      <div class="session-head">
+        <span class="session-tag">AM Session</span>
+      </div>
+      <div class="session-row">
+        <label>Type</label>
+        <select id="am-type" class="input-narrow">
+          <option>Easy</option><option>Long</option><option>Workout</option>
+          <option>Recovery</option><option>Race</option>
+        </select>
+      </div>
+      <div class="session-row">
+        <label>Mileage</label>
+        <input type="number" id="am-miles" step="0.1" min="0" placeholder="e.g. 8.5" class="input-narrow" />
+      </div>
+      <div class="session-row">
+        <label>Pace</label>
+        <input type="text" id="am-pace" placeholder="e.g. 7:00/mi" class="input-narrow" />
+      </div>
+      <div class="session-row">
+        <label>Shoes worn</label>
+        <select id="am-shoe" class="input-narrow"></select>
+      </div>
+      <div class="session-row" id="am-workout-row" style="display:none;">
+        <label>Workout</label>
+        <textarea id="am-workout" placeholder="Reps, splits, recoveries..."></textarea>
+      </div>
+      <div class="session-row">
+        <label>Notes</label>
+        <textarea id="am-notes" placeholder="What you did, how it felt..."></textarea>
+      </div>
+    </div>
+
+    <!-- PM toggle / Session -->
+    <button class="add-pm" id="add-pm-btn">+ Add PM session</button>
+    <div class="session-block" id="pm-block" style="display:none;">
+      <div class="session-head">
+        <span class="session-tag pm">PM Session</span>
+        <button class="remove-pm" id="remove-pm-btn">× Remove</button>
+      </div>
+      <div class="session-row">
+        <label>Type</label>
+        <select id="pm-type" class="input-narrow">
+          <option>Easy</option><option>Long</option><option>Workout</option>
+          <option>Recovery</option><option>Race</option>
+        </select>
+      </div>
+      <div class="session-row">
+        <label>Mileage</label>
+        <input type="number" id="pm-miles" step="0.1" min="0" placeholder="e.g. 5.0" class="input-narrow" />
+      </div>
+      <div class="session-row">
+        <label>Pace</label>
+        <input type="text" id="pm-pace" placeholder="e.g. 7:00/mi" class="input-narrow" />
+      </div>
+      <div class="session-row">
+        <label>Shoes worn</label>
+        <select id="pm-shoe" class="input-narrow"></select>
+      </div>
+      <div class="session-row" id="pm-workout-row" style="display:none;">
+        <label>Workout</label>
+        <textarea id="pm-workout" placeholder="Reps, splits, recoveries..."></textarea>
+      </div>
+      <div class="session-row">
+        <label>Notes</label>
+        <textarea id="pm-notes" placeholder="What you did, how it felt..."></textarea>
+      </div>
+    </div>
+
+    <!-- Wellness (collapsible) -->
+    <details class="collapse">
+      <summary>Wellness &amp; weather</summary>
+      <div class="collapse-body">
+        <div class="extras-row">
+          <label>Sleep (hrs)</label>
+          <input type="number" id="day-sleep" step="0.25" min="0" placeholder="e.g. 7.5" class="input-narrow" />
+        </div>
+        <div class="extras-row">
+          <label>Feel 1–10</label>
+          <input type="number" id="day-feel" step="1" min="1" max="10" placeholder="1–10" class="input-narrow" />
+        </div>
+        <div class="extras-row">
+          <label>Resting HR</label>
+          <input type="number" id="day-rhr" step="1" min="0" placeholder="bpm" class="input-narrow" />
+        </div>
+        <div class="extras-row">
+          <label>Temp °</label>
+          <input type="number" id="day-temp" placeholder="e.g. 62" class="input-narrow" />
+        </div>
+        <div class="extras-row">
+          <label>Conditions</label>
+          <input type="text" id="day-conditions" placeholder="humid, rainy, windy..." />
+        </div>
+      </div>
+    </details>
+
+    <!-- Niggles (collapsible) -->
+    <details class="collapse">
+      <summary>Niggles <span class="collapse-badge" id="niggle-badge"></span></summary>
+      <div class="collapse-body">
+        <div id="niggles-list"></div>
+        <button class="add-pm" id="add-niggle-btn" style="margin-bottom:0;">+ Add niggle</button>
+      </div>
+    </details>
+
+    <!-- Extras -->
+    <div class="extras">
+      <div class="extras-row">
+        <label>Lift</label>
+        <input type="text" id="day-lift" placeholder="e.g. squat 5x5 @ 225" />
+      </div>
+      <div class="extras-row">
+        <label>Cross-train</label>
+        <input type="text" id="day-xt" placeholder="e.g. 60 min bike" />
+      </div>
+      <div class="extras-row">
+        <label>Song</label>
+        <input type="text" id="day-song" placeholder="title — artist" />
+      </div>
+    </div>
+
+    <div class="editor-actions">
+      <button class="btn danger" id="clear-day">Clear day</button>
+      <div style="display:flex; gap:10px;">
+        <button class="btn ghost" id="cancel-day">Cancel</button>
+        <button class="btn" id="save-day">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REFLECTION -->
+  <div class="reflection">
+    <h3>Weekly reflection</h3>
+    <div class="goal-row">
+      <label>Goal mileage</label>
+      <input type="number" id="goal-mileage" step="1" min="0" placeholder="e.g. 70" />
+      <span class="goal-status" id="goal-status"></span>
+    </div>
+    <textarea id="reflection" placeholder="How did the week go?"></textarea>
+    <div class="save-row">
+      <span class="save-status" id="reflection-status"></span>
+      <button class="btn" id="save-reflection">Save reflection</button>
+    </div>
+  </div>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <button class="pill-btn primary" id="import-btn">Import xlsx</button>
+      <button class="pill-btn" id="import-json-btn">Import JSON</button>
+      <button class="pill-btn" id="music-btn">Music history</button>
+      <input type="file" id="import-file" accept=".xlsx,.xls" style="display:none;" />
+      <input type="file" id="import-json-file" accept=".json,application/json" style="display:none;" />
+    </div>
+    <div class="toolbar-group">
+      <button class="pill-btn" id="export-btn">Export JSON</button>
+      <button class="pill-btn danger" id="clear-all">Clear all data</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Settings</h3>
+      <button class="close-btn" id="close-settings">×</button>
+    </div>
+    <div class="modal-section">
+      <h4>Easy pace zone</h4>
+      <div class="extras-row">
+        <label>Min pace</label>
+        <input type="text" id="set-pace-min" placeholder="7:10" class="input-narrow" />
+      </div>
+      <div class="extras-row">
+        <label>Max pace</label>
+        <input type="text" id="set-pace-max" placeholder="7:30" class="input-narrow" />
+      </div>
+      <p class="hint">Format mm:ss per mile. Runs with a pace outside this range are flagged red on the week view. Workout-type runs are never flagged.</p>
+    </div>
+    <div class="modal-section">
+      <h4>Weekly mileage threshold</h4>
+      <div class="extras-row">
+        <label>Threshold</label>
+        <input type="number" id="set-threshold" step="1" min="0" placeholder="70" class="input-narrow" />
+      </div>
+      <p class="hint">Used for the weekly streak counter (consecutive weeks at or above this mileage).</p>
+    </div>
+    <div class="modal-section">
+      <h4>Shoes</h4>
+      <div id="shoe-list"></div>
+      <div class="shoe-add">
+        <input type="text" id="new-shoe-name" placeholder="Shoe name" />
+        <input type="number" id="new-shoe-miles" step="1" min="0" placeholder="Start mi" class="input-narrow" />
+        <button class="mini-btn" id="add-shoe-btn">Add</button>
+      </div>
+      <p class="hint">Shoe mileage adds the starting mileage to every logged run assigned to that shoe. A warning appears past 400 mi.</p>
+    </div>
+    <div class="editor-actions" style="margin-top:4px;">
+      <span></span>
+      <button class="btn" id="save-settings">Save settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- MUSIC MODAL -->
+<div class="modal-overlay" id="music-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Music history</h3>
+      <button class="close-btn" id="close-music">×</button>
+    </div>
+    <div id="music-list"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'training_log_v3';
+  const DAY_NAMES = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  const DAY_ABBR = ['MON','TUE','WED','THU','FRI','SAT','SUN'];
+  const NIGGLE_LOCATIONS = ['Left achilles','Right achilles','Left hip','Right hip',
+    'Left knee','Right knee','Lower back','Left calf','Right calf','Left hamstring',
+    'Right hamstring','Left shin','Right shin','Plantar','Other'];
+  const NIGGLE_SEVERITY = ['None','Mild','Moderate','Significant'];
+
+  // ---- Date utils ----
+  function getMonday(date) {
+    const d = new Date(date);
+    d.setHours(0,0,0,0);
+    const day = d.getDay();
+    const diff = (day === 0 ? -6 : 1 - day);
+    d.setDate(d.getDate() + diff);
+    return d;
+  }
+  function fmtDate(d) { return d.toISOString().split('T')[0]; }
+  function fmtMonthDay(d) { return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+  function fmtFullDay(d) { return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' }); }
+  function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate() + n); return r; }
+  function sameDay(a, b) { return fmtDate(a) === fmtDate(b); }
+
+  // Excel serial -> JS Date
+  function excelSerialToDate(serial) {
+    const utcDays = Math.floor(serial - 25569);
+    const utcValue = utcDays * 86400;
+    return new Date(utcValue * 1000);
+  }
+
+  // Number formatting
+  function fmt(n) {
+    n = Number(n) || 0;
+    return (Math.round(n * 10) / 10) % 1 === 0 ? n.toFixed(0) : n.toFixed(1);
+  }
+
+  // ---- State ----
+  let viewMonday = getMonday(new Date());
+  let editingDate = null;
+  let pmOpen = false;
+  const today = new Date();
+
+  // ---- Storage + migration ----
+  // Schema is extended in place under the existing v3 key. normalize() adds any
+  // missing new fields (defaulting to empty) so old entries keep working.
+  function normalize(data) {
+    if (!data || typeof data !== 'object') data = {};
+    if (!data.days || typeof data.days !== 'object') data.days = {};
+    if (!data.weeks || typeof data.weeks !== 'object') data.weeks = {};
+    if (!data.settings || typeof data.settings !== 'object') data.settings = {};
+    const s = data.settings;
+    if (typeof s.easyPaceMin !== 'string') s.easyPaceMin = s.easyPaceMin == null ? '' : String(s.easyPaceMin);
+    if (typeof s.easyPaceMax !== 'string') s.easyPaceMax = s.easyPaceMax == null ? '' : String(s.easyPaceMax);
+    if (s.weeklyThreshold === undefined || s.weeklyThreshold === null || s.weeklyThreshold === '') s.weeklyThreshold = 70;
+    if (!Array.isArray(s.shoes)) s.shoes = [];
+    s.shoes.forEach(sh => {
+      if (sh.id == null) sh.id = 'shoe_' + Math.random().toString(36).slice(2);
+      if (sh.name == null) sh.name = 'Shoe';
+      if (sh.startMiles == null) sh.startMiles = 0;
+      sh.retired = !!sh.retired;
+    });
+    for (const k in data.days) {
+      const d = data.days[k];
+      if (!d || typeof d !== 'object') continue;
+      if (d.sleep === undefined) d.sleep = '';
+      if (d.feel === undefined) d.feel = '';
+      if (d.rhr === undefined) d.rhr = '';
+      if (!d.weather || typeof d.weather !== 'object') d.weather = { temp: '', conditions: '' };
+      else { if (d.weather.temp === undefined) d.weather.temp = ''; if (d.weather.conditions === undefined) d.weather.conditions = ''; }
+      if (!Array.isArray(d.niggles)) d.niggles = [];
+      ['am','pm'].forEach(sk => {
+        const ss = d[sk];
+        if (ss && typeof ss === 'object') {
+          if (ss.type === undefined) ss.type = 'Easy';
+          if (ss.workout === undefined) ss.workout = '';
+          if (ss.shoe === undefined) ss.shoe = '';
+        }
+      });
+    }
+    for (const k in data.weeks) {
+      const w = data.weeks[k];
+      if (!w || typeof w !== 'object') continue;
+      if (w.goalMileage === undefined) w.goalMileage = '';
+    }
+    return data;
+  }
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return normalize(raw ? JSON.parse(raw) : { days: {}, weeks: {} });
+    } catch { return normalize({ days: {}, weeks: {} }); }
+  }
+  function saveData(data) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      return true;
+    } catch (e) {
+      console.error('saveData failed:', e);
+      alert('Could not save: ' + e.message + '\n\nIf you opened this file directly from your computer, try opening it from inside a folder served by a local web server, or upload to a hosting service. Some browsers block storage on file:// URLs in private/incognito mode.');
+      return false;
+    }
+  }
+
+  function checkStorage() {
+    try {
+      const testKey = '__test_' + Date.now();
+      localStorage.setItem(testKey, '1');
+      localStorage.removeItem(testKey);
+      return true;
+    } catch (e) {
+      alert('Storage is not available. Your data will not save.\n\nThis usually means:\n• You are in private/incognito mode\n• Your browser blocks localStorage on file:// URLs\n• Cookies/storage are disabled for this site\n\nError: ' + e.message);
+      return false;
+    }
+  }
+
+  // ---- Toast ----
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // ---- Escape ----
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ---- DOM value helpers ----
+  function val(id) { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+  function setVal(id, v) { const el = document.getElementById(id); if (el) el.value = (v == null ? '' : v); }
+
+  document.getElementById('today-label').textContent = fmtFullDay(today);
+
+  // ---- Mileage helpers ----
+  function dayMileage(entry) {
+    if (!entry) return 0;
+    const am = parseFloat(entry.am && entry.am.miles) || 0;
+    const pm = parseFloat(entry.pm && entry.pm.miles) || 0;
+    const legacy = parseFloat(entry.miles) || 0;
+    return am + pm + legacy;
+  }
+  function weekMileage(data, mondayDate) {
+    let total = 0;
+    for (let i = 0; i < 7; i++) {
+      total += dayMileage(data.days[fmtDate(addDays(mondayDate, i))]);
+    }
+    return total;
+  }
+
+  // ---- Pace helpers ----
+  function paceToSec(str) {
+    if (!str) return null;
+    const m = String(str).match(/(\d{1,2}):(\d{2})/);
+    if (!m) return null;
+    return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+  }
+  function sessionOffPace(session, settings) {
+    if (!session) return false;
+    if ((session.type || 'Easy') === 'Workout') return false;
+    const sec = paceToSec(session.pace);
+    if (sec == null) return false;
+    const min = paceToSec(settings.easyPaceMin);
+    const max = paceToSec(settings.easyPaceMax);
+    if (min == null || max == null) return false;
+    return sec < min || sec > max;
+  }
+  function typeClass(t) { return 'type-' + String(t || 'Easy').toLowerCase(); }
+
+  // ---- Shoe helpers ----
+  function shoeMiles(data, shoeId) {
+    const shoe = data.settings.shoes.find(s => s.id === shoeId);
+    let total = shoe ? (Number(shoe.startMiles) || 0) : 0;
+    for (const k in data.days) {
+      const d = data.days[k];
+      if (!d) continue;
+      ['am','pm'].forEach(sk => {
+        if (d[sk] && d[sk].shoe === shoeId) total += parseFloat(d[sk].miles) || 0;
+      });
+    }
+    return total;
+  }
+
+  // ---- Streaks ----
+  function dayStreak(data) {
+    let cur = new Date(today); cur.setHours(0,0,0,0);
+    const tk = fmtDate(cur);
+    if (data.days[tk]) {
+      if (dayMileage(data.days[tk]) <= 0) return 0; // explicit rest day resets
+    } else {
+      cur = addDays(cur, -1); // today not logged yet — count from yesterday
+    }
+    let streak = 0;
+    while (dayMileage(data.days[fmtDate(cur)]) > 0) { streak++; cur = addDays(cur, -1); }
+    return streak;
+  }
+  function weekStreak(data, threshold) {
+    let m = getMonday(today);
+    if (weekMileage(data, m) < threshold) m = addDays(m, -7); // current week still in progress
+    let streak = 0;
+    while (weekMileage(data, m) >= threshold) { streak++; m = addDays(m, -7); }
+    return streak;
+  }
+
+  // ---- Chart render ----
+  function renderChart() {
+    const data = loadData();
+    const chart = document.getElementById('chart');
+    chart.innerHTML = '';
+    const weeks = 16;
+    const startMonday = addDays(viewMonday, -7 * (weeks - 1));
+    const values = [];
+    let max = 0;
+    for (let i = 0; i < weeks; i++) {
+      const m = addDays(startMonday, i * 7);
+      const mi = weekMileage(data, m);
+      values.push({ monday: m, miles: mi });
+      if (mi > max) max = mi;
+    }
+    const top = Math.max(10, Math.ceil(max / 10) * 10);
+    document.getElementById('chart-meta').textContent =
+      `last ${weeks} weeks · peak ${max.toFixed(0)} mi`;
+
+    values.forEach(v => {
+      const isCurrent = sameDay(v.monday, viewMonday);
+      const h = top > 0 ? (v.miles / top) * 100 : 0;
+      const group = document.createElement('div');
+      group.className = 'chart-bar-group';
+      group.innerHTML = `
+        <div class="chart-tooltip">${v.miles.toFixed(1)} mi · wk of ${fmtMonthDay(v.monday)}</div>
+        <div class="chart-bar ${isCurrent ? 'current' : ''}" style="height:${h}%;"></div>
+      `;
+      group.addEventListener('click', () => {
+        viewMonday = v.monday;
+        editingDate = null;
+        document.getElementById('editor').classList.remove('open');
+        renderAll();
+      });
+      chart.appendChild(group);
+    });
+  }
+
+  // ---- 4-week avg ----
+  function fourWeekAvg(data, mondayDate) {
+    let total = 0;
+    for (let i = 0; i < 4; i++) total += weekMileage(data, addDays(mondayDate, -7 * i));
+    return total / 4;
+  }
+
+  // ---- Projection ----
+  function renderProjection(data, totalMiles) {
+    const el = document.getElementById('projection');
+    if (!sameDay(viewMonday, getMonday(today))) { el.style.display = 'none'; return; }
+    const todayKey = fmtDate(today);
+    let elapsed = 0;
+    for (let i = 0; i < 7; i++) {
+      if (fmtDate(addDays(viewMonday, i)) <= todayKey) elapsed++;
+    }
+    const remaining = 7 - elapsed;
+    let logged = 0;
+    for (let i = 0; i < elapsed; i++) {
+      if (data.days[fmtDate(addDays(viewMonday, i))]) logged++;
+    }
+    if (logged < 2 || remaining <= 0 || elapsed <= 0) { el.style.display = 'none'; return; }
+    const avgPerDay = totalMiles / elapsed;
+    const projected = totalMiles + avgPerDay * remaining;
+    el.textContent = `Projected ~${fmt(projected)} mi at current rate`;
+    el.style.display = 'block';
+  }
+
+  // ---- Build a session line for a day card ----
+  function sessionCardHtml(sess, label, settings) {
+    if (!sess) return '';
+    const type = sess.type || 'Easy';
+    const off = sessionOffPace(sess, settings);
+    let meta = '';
+    if (label) meta += `<span class="tag${label === 'PM' ? ' pm' : ''}">${label}</span>`;
+    meta += `<span class="type-chip ${typeClass(type)}">${esc(type)}</span>`;
+    if (sess.pace) meta += `<span class="pace-chip${off ? ' off-pace' : ''}">${esc(sess.pace)}${off ? ' ⚠' : ''}</span>`;
+    const notes = sess.notes || '';
+    return `<div class="day-session"><div class="session-meta">${meta}</div>` +
+           (notes ? `<div class="session-text">${esc(notes)}</div>` : '') + `</div>`;
+  }
+
+  // ---- Render week ----
+  function renderWeek() {
+    const data = loadData();
+    const settings = data.settings;
+    const grid = document.getElementById('day-grid');
+    grid.innerHTML = '';
+
+    const sunday = addDays(viewMonday, 6);
+    document.getElementById('week-title').textContent = `Week of ${fmtMonthDay(viewMonday)}`;
+    document.getElementById('week-range').textContent =
+      `${fmtMonthDay(viewMonday)} → ${fmtMonthDay(sunday)} · ${sunday.getFullYear()}`;
+
+    let totalMiles = 0, daysRun = 0, lifts = 0;
+
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(viewMonday, i);
+      const key = fmtDate(d);
+      const entry = data.days[key] || {};
+      const mi = dayMileage(entry);
+      if (mi > 0) { totalMiles += mi; daysRun++; }
+      if (entry.lift && entry.lift.trim()) lifts++;
+
+      // AM session (with legacy fallback)
+      const amSess = entry.am || ((entry.notes || entry.miles || entry.pace)
+        ? { miles: entry.miles, pace: entry.pace, notes: entry.notes, type: 'Easy' } : null);
+      const pmSess = (entry.pm && (entry.pm.miles || entry.pm.notes || entry.pm.pace)) ? entry.pm : null;
+
+      const card = document.createElement('div');
+      card.className = 'day';
+      if (sameDay(d, today)) card.classList.add('today');
+      const nigActive = (entry.niggles || []).filter(n => Number(n.severity) > 0);
+      const hasAny = mi > 0 || (amSess && (amSess.notes || amSess.pace)) ||
+                     pmSess || entry.lift || entry.xt || entry.song ||
+                     entry.sleep || entry.feel || entry.rhr ||
+                     (entry.weather && (entry.weather.temp || entry.weather.conditions)) ||
+                     nigActive.length;
+      if (hasAny) card.classList.add('has-entry');
+      if (editingDate === key) card.classList.add('editing');
+
+      let bodyHtml = '';
+      bodyHtml += sessionCardHtml(amSess, pmSess ? 'AM' : '', settings);
+      bodyHtml += sessionCardHtml(pmSess, 'PM', settings);
+      if (!amSess && !pmSess && entry.xt) {
+        bodyHtml += `<div class="day-session"><div class="session-text">${esc(entry.xt)}</div></div>`;
+      }
+      if (nigActive.length) {
+        bodyHtml += `<div class="day-niggle">⚠ ${nigActive.map(n => esc(n.location)).join(' · ')}</div>`;
+      }
+
+      card.innerHTML = `
+        <div class="day-header">
+          <span class="day-name">${DAY_ABBR[i]}</span>
+          <span class="day-num">${d.getDate()}</span>
+        </div>
+        <div class="day-mileage ${mi ? '' : 'empty'}">
+          ${mi ? `${mi % 1 === 0 ? mi.toFixed(0) : mi.toFixed(1)}<span class="mi">mi</span>` : (hasAny ? '—' : '+ add')}
+        </div>
+        <div class="day-notes-wrap">${bodyHtml}</div>
+        ${entry.lift ? `<div class="day-lift">↑ ${esc(entry.lift)}</div>` : ''}
+      `;
+      card.addEventListener('click', () => openEditor(key, d, i));
+      grid.appendChild(card);
+    }
+
+    document.getElementById('sum-miles').textContent = totalMiles.toFixed(1).replace(/\.0$/, '');
+    document.getElementById('sum-days').textContent = daysRun;
+    document.getElementById('sum-lifts').textContent = lifts;
+    document.getElementById('sum-avg').textContent = fourWeekAvg(data, viewMonday).toFixed(1).replace(/\.0$/, '');
+
+    renderProjection(data, totalMiles);
+
+    const weekKey = fmtDate(viewMonday);
+    const week = data.weeks[weekKey] || {};
+    document.getElementById('reflection').value = week.reflection || '';
+    document.getElementById('reflection-status').textContent = '';
+    setVal('goal-mileage', week.goalMileage);
+
+    const goalEl = document.getElementById('goal-status');
+    const goal = parseFloat(week.goalMileage);
+    if (!isNaN(goal) && goal > 0) {
+      const diff = totalMiles - goal;
+      goalEl.textContent = `Actual ${fmt(totalMiles)} / Goal ${fmt(goal)} · ${diff >= 0 ? '+' : ''}${fmt(diff)} mi`;
+      goalEl.className = 'goal-status ' + (diff >= 0 ? 'over' : 'under');
+    } else {
+      goalEl.textContent = '';
+      goalEl.className = 'goal-status';
+    }
+  }
+
+  // ---- Render streaks ----
+  function renderStreaks(data) {
+    document.getElementById('streak-days').textContent = dayStreak(data);
+    const thr = Number(data.settings.weeklyThreshold) || 70;
+    document.getElementById('streak-weeks').textContent = weekStreak(data, thr);
+    document.getElementById('streak-weeks-thr').textContent = thr;
+  }
+
+  function renderAll() {
+    const data = loadData();
+    renderWeek();
+    renderChart();
+    renderStreaks(data);
+  }
+
+  // ---- Shoe select population ----
+  function populateShoeSelect(selectId, data, selectedId) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    sel.innerHTML = '';
+    const none = document.createElement('option');
+    none.value = ''; none.textContent = 'None / not logged';
+    sel.appendChild(none);
+    const seen = {};
+    data.settings.shoes.forEach(s => {
+      if (s.retired && s.id !== selectedId) return;
+      const o = document.createElement('option');
+      o.value = s.id;
+      o.textContent = s.name + (s.retired ? ' (retired)' : '');
+      sel.appendChild(o);
+      seen[s.id] = true;
+    });
+    if (selectedId && !seen[selectedId]) {
+      const o = document.createElement('option');
+      o.value = selectedId; o.textContent = '(removed shoe)';
+      sel.appendChild(o);
+    }
+    sel.value = selectedId || '';
+  }
+
+  // ---- Niggle rows ----
+  function addNiggleRow(loc, sev) {
+    const list = document.getElementById('niggles-list');
+    const row = document.createElement('div');
+    row.className = 'niggle-row';
+
+    const locSel = document.createElement('select');
+    locSel.className = 'niggle-loc';
+    const blank = document.createElement('option');
+    blank.value = ''; blank.textContent = '— location —';
+    locSel.appendChild(blank);
+    NIGGLE_LOCATIONS.forEach(l => {
+      const o = document.createElement('option');
+      o.value = l; o.textContent = l;
+      locSel.appendChild(o);
+    });
+    locSel.value = loc || '';
+
+    const sevSel = document.createElement('select');
+    sevSel.className = 'niggle-sev';
+    NIGGLE_SEVERITY.forEach((label, i) => {
+      const o = document.createElement('option');
+      o.value = String(i); o.textContent = i + ' · ' + label;
+      sevSel.appendChild(o);
+    });
+    sevSel.value = String(sev == null ? 0 : sev);
+
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'mini-btn danger';
+    rm.textContent = '×';
+    rm.addEventListener('click', () => row.remove());
+
+    row.appendChild(locSel);
+    row.appendChild(sevSel);
+    row.appendChild(rm);
+    list.appendChild(row);
+  }
+
+  function toggleWorkoutRow(prefix) {
+    const sel = document.getElementById(prefix + '-type');
+    const r = document.getElementById(prefix + '-workout-row');
+    if (sel && r) r.style.display = (sel.value === 'Workout') ? 'grid' : 'none';
+  }
+
+  // ---- Editor ----
+  function openEditor(key, date, dayIdx) {
+    const data = loadData();
+    const entry = data.days[key] || {};
+    editingDate = key;
+
+    document.getElementById('editor-title').textContent =
+      `${DAY_NAMES[dayIdx]} · ${fmtMonthDay(date)}`;
+
+    // AM: support legacy notes/miles by promoting them
+    const am = entry.am || { miles: entry.miles || '', pace: entry.pace || '', notes: entry.notes || '', type: 'Easy', workout: '', shoe: '' };
+    setVal('am-type', am.type || 'Easy');
+    setVal('am-miles', am.miles);
+    setVal('am-pace', am.pace);
+    setVal('am-workout', am.workout);
+    setVal('am-notes', am.notes);
+    populateShoeSelect('am-shoe', data, am.shoe || '');
+    toggleWorkoutRow('am');
+
+    // PM
+    const pm = entry.pm;
+    pmOpen = !!(pm && (pm.miles || pm.notes || pm.pace || pm.workout));
+    document.getElementById('pm-block').style.display = pmOpen ? 'block' : 'none';
+    document.getElementById('add-pm-btn').style.display = pmOpen ? 'none' : 'block';
+    setVal('pm-type', (pm && pm.type) || 'Easy');
+    setVal('pm-miles', pm ? pm.miles : '');
+    setVal('pm-pace', pm ? pm.pace : '');
+    setVal('pm-workout', pm ? pm.workout : '');
+    setVal('pm-notes', pm ? pm.notes : '');
+    populateShoeSelect('pm-shoe', data, (pm && pm.shoe) || '');
+    toggleWorkoutRow('pm');
+
+    // Extras
+    setVal('day-lift', entry.lift);
+    setVal('day-xt', entry.xt);
+    setVal('day-song', entry.song);
+
+    // Wellness
+    setVal('day-sleep', entry.sleep);
+    setVal('day-feel', entry.feel);
+    setVal('day-rhr', entry.rhr);
+    setVal('day-temp', entry.weather && entry.weather.temp);
+    setVal('day-conditions', entry.weather && entry.weather.conditions);
+
+    // Niggles
+    const list = document.getElementById('niggles-list');
+    list.innerHTML = '';
+    (entry.niggles || []).forEach(n => addNiggleRow(n.location, n.severity));
+    document.getElementById('niggle-badge').textContent =
+      (entry.niggles && entry.niggles.length) ? `(${entry.niggles.length})` : '';
+
+    document.getElementById('editor').classList.add('open');
+    renderWeek();
+    document.getElementById('editor').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    setTimeout(() => document.getElementById('am-notes').focus(), 100);
+  }
+
+  function closeEditor() {
+    editingDate = null;
+    pmOpen = false;
+    document.getElementById('editor').classList.remove('open');
+    renderWeek();
+  }
+
+  document.getElementById('close-editor').addEventListener('click', closeEditor);
+  document.getElementById('cancel-day').addEventListener('click', closeEditor);
+
+  document.getElementById('add-pm-btn').addEventListener('click', () => {
+    pmOpen = true;
+    document.getElementById('pm-block').style.display = 'block';
+    document.getElementById('add-pm-btn').style.display = 'none';
+    setTimeout(() => document.getElementById('pm-notes').focus(), 50);
+  });
+  document.getElementById('remove-pm-btn').addEventListener('click', () => {
+    pmOpen = false;
+    document.getElementById('pm-block').style.display = 'none';
+    document.getElementById('add-pm-btn').style.display = 'block';
+    setVal('pm-type', 'Easy');
+    setVal('pm-miles', ''); setVal('pm-pace', ''); setVal('pm-notes', '');
+    setVal('pm-workout', '');
+    const ps = document.getElementById('pm-shoe'); if (ps) ps.value = '';
+    toggleWorkoutRow('pm');
+  });
+
+  ['am','pm'].forEach(p => {
+    const sel = document.getElementById(p + '-type');
+    if (sel) sel.addEventListener('change', () => toggleWorkoutRow(p));
+  });
+  document.getElementById('add-niggle-btn').addEventListener('click', () => addNiggleRow('', 0));
+
+  function readSession(prefix) {
+    const miles = val(prefix + '-miles');
+    const pace = val(prefix + '-pace');
+    const notes = val(prefix + '-notes');
+    const workout = val(prefix + '-workout');
+    const type = val(prefix + '-type') || 'Easy';
+    const shoeEl = document.getElementById(prefix + '-shoe');
+    const shoe = shoeEl ? shoeEl.value : '';
+    if (miles || pace || notes || workout) {
+      return { miles, pace, notes, type, workout, shoe };
+    }
+    return null;
+  }
+
+  document.getElementById('save-day').addEventListener('click', () => {
+    if (!editingDate) { console.warn('Save clicked but no editingDate set'); return; }
+    const data = loadData();
+
+    const entry = {};
+    const am = readSession('am');
+    if (am) entry.am = am;
+    if (pmOpen) { const pm = readSession('pm'); if (pm) entry.pm = pm; }
+
+    const lift = val('day-lift'); if (lift) entry.lift = lift;
+    const xt = val('day-xt'); if (xt) entry.xt = xt;
+    const song = val('day-song'); if (song) entry.song = song;
+
+    const sleep = val('day-sleep'); if (sleep) entry.sleep = sleep;
+    const feel = val('day-feel'); if (feel) entry.feel = feel;
+    const rhr = val('day-rhr'); if (rhr) entry.rhr = rhr;
+    const temp = val('day-temp'), conditions = val('day-conditions');
+    if (temp || conditions) entry.weather = { temp, conditions };
+
+    const niggles = [];
+    document.querySelectorAll('#niggles-list .niggle-row').forEach(row => {
+      const loc = row.querySelector('.niggle-loc').value;
+      const sev = row.querySelector('.niggle-sev').value;
+      if (loc) niggles.push({ location: loc, severity: Number(sev) });
+    });
+    if (niggles.length) entry.niggles = niggles;
+
+    if (Object.keys(entry).length === 0) {
+      delete data.days[editingDate];
+    } else {
+      data.days[editingDate] = entry;
+    }
+    if (!saveData(data)) return;
+    toast('Saved');
+    closeEditor();
+    renderAll();
+  });
+
+  document.getElementById('clear-day').addEventListener('click', () => {
+    if (!editingDate) return;
+    if (!confirm('Clear this day?')) return;
+    const data = loadData();
+    delete data.days[editingDate];
+    saveData(data);
+    closeEditor();
+    renderAll();
+  });
+
+  // ---- Reflection + weekly goal ----
+  document.getElementById('save-reflection').addEventListener('click', () => {
+    const data = loadData();
+    const weekKey = fmtDate(viewMonday);
+    const text = document.getElementById('reflection').value.trim();
+    const goal = val('goal-mileage');
+    if (!data.weeks[weekKey]) data.weeks[weekKey] = {};
+    const w = data.weeks[weekKey];
+    if (text) w.reflection = text; else delete w.reflection;
+    if (goal) w.goalMileage = goal; else delete w.goalMileage;
+    if (Object.keys(w).length === 0) delete data.weeks[weekKey];
+    saveData(data);
+    const status = document.getElementById('reflection-status');
+    status.textContent = 'Saved';
+    status.classList.add('saved');
+    setTimeout(() => { status.textContent = ''; status.classList.remove('saved'); }, 2000);
+    renderAll();
+  });
+
+  // ---- Week nav ----
+  document.getElementById('prev-week').addEventListener('click', () => {
+    viewMonday = addDays(viewMonday, -7);
+    editingDate = null;
+    document.getElementById('editor').classList.remove('open');
+    renderAll();
+  });
+  document.getElementById('next-week').addEventListener('click', () => {
+    viewMonday = addDays(viewMonday, 7);
+    editingDate = null;
+    document.getElementById('editor').classList.remove('open');
+    renderAll();
+  });
+  document.getElementById('today-week').addEventListener('click', () => {
+    viewMonday = getMonday(new Date());
+    editingDate = null;
+    document.getElementById('editor').classList.remove('open');
+    renderAll();
+  });
+
+  // ---- Modals ----
+  function anyModalOpen() {
+    return document.getElementById('settings-modal').classList.contains('open') ||
+           document.getElementById('music-modal').classList.contains('open');
+  }
+  function closeModals() {
+    document.getElementById('settings-modal').classList.remove('open');
+    document.getElementById('music-modal').classList.remove('open');
+  }
+
+  // ---- Settings ----
+  function openSettings() {
+    const data = loadData();
+    setVal('set-pace-min', data.settings.easyPaceMin);
+    setVal('set-pace-max', data.settings.easyPaceMax);
+    setVal('set-threshold', data.settings.weeklyThreshold);
+    renderShoeList();
+    document.getElementById('settings-modal').classList.add('open');
+  }
+  function renderShoeList() {
+    const data = loadData();
+    const list = document.getElementById('shoe-list');
+    list.innerHTML = '';
+    if (data.settings.shoes.length === 0) {
+      list.innerHTML = '<p class="hint">No shoes added yet.</p>';
+      return;
+    }
+    data.settings.shoes.forEach(s => {
+      const miles = shoeMiles(data, s.id);
+      const warn = miles > 400;
+      const row = document.createElement('div');
+      row.className = 'shoe-row' + (s.retired ? ' retired' : '');
+      row.innerHTML =
+        `<span class="shoe-name">${esc(s.name)}</span>` +
+        `<span class="shoe-miles ${warn ? 'shoe-warn' : ''}">${fmt(miles)} mi${warn ? ' ⚠ replace' : ''}</span>`;
+      const retireBtn = document.createElement('button');
+      retireBtn.className = 'mini-btn';
+      retireBtn.textContent = s.retired ? 'Unretire' : 'Retire';
+      retireBtn.addEventListener('click', () => {
+        const d = loadData();
+        const sh = d.settings.shoes.find(x => x.id === s.id);
+        if (sh) { sh.retired = !sh.retired; saveData(d); renderShoeList(); }
+      });
+      const delBtn = document.createElement('button');
+      delBtn.className = 'mini-btn danger';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', () => {
+        if (!confirm('Delete shoe "' + s.name + '"? Logged runs keep their data, but this shoe stops tracking miles.')) return;
+        const d = loadData();
+        d.settings.shoes = d.settings.shoes.filter(x => x.id !== s.id);
+        saveData(d);
+        renderShoeList();
+      });
+      row.appendChild(retireBtn);
+      row.appendChild(delBtn);
+      list.appendChild(row);
+    });
+  }
+  document.getElementById('settings-btn').addEventListener('click', openSettings);
+  document.getElementById('close-settings').addEventListener('click', closeModals);
+  document.getElementById('add-shoe-btn').addEventListener('click', () => {
+    const name = val('new-shoe-name');
+    if (!name) { toast('Enter a shoe name'); return; }
+    const start = parseFloat(val('new-shoe-miles')) || 0;
+    const d = loadData();
+    d.settings.shoes.push({
+      id: 'shoe_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      name: name, startMiles: start, retired: false
+    });
+    saveData(d);
+    setVal('new-shoe-name', '');
+    setVal('new-shoe-miles', '');
+    renderShoeList();
+  });
+  document.getElementById('save-settings').addEventListener('click', () => {
+    const d = loadData();
+    d.settings.easyPaceMin = val('set-pace-min');
+    d.settings.easyPaceMax = val('set-pace-max');
+    d.settings.weeklyThreshold = parseFloat(val('set-threshold')) || 70;
+    saveData(d);
+    closeModals();
+    renderAll();
+    toast('Settings saved');
+  });
+
+  // ---- Music history ----
+  function openMusic() {
+    const data = loadData();
+    const list = document.getElementById('music-list');
+    list.innerHTML = '';
+    const keys = Object.keys(data.days)
+      .filter(k => data.days[k] && data.days[k].song)
+      .sort().reverse();
+    if (keys.length === 0) {
+      list.innerHTML = '<p class="hint">No songs logged yet.</p>';
+    } else {
+      keys.forEach(k => {
+        const e = data.days[k];
+        const mi = dayMileage(e);
+        const d = new Date(k + 'T00:00:00');
+        const row = document.createElement('div');
+        row.className = 'music-row';
+        row.innerHTML =
+          `<span class="music-date">${fmtMonthDay(d)} '${String(d.getFullYear()).slice(2)}</span>` +
+          `<span class="music-song">${esc(e.song)}</span>` +
+          `<span class="music-miles">${mi ? fmt(mi) + ' mi' : '—'}</span>`;
+        list.appendChild(row);
+      });
+    }
+    document.getElementById('music-modal').classList.add('open');
+  }
+  document.getElementById('music-btn').addEventListener('click', openMusic);
+  document.getElementById('close-music').addEventListener('click', closeModals);
+
+  // Close modal on overlay click
+  ['settings-modal','music-modal'].forEach(id => {
+    const ov = document.getElementById(id);
+    ov.addEventListener('click', e => { if (e.target === ov) closeModals(); });
+  });
+
+  // ---- Keyboard nav ----
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && anyModalOpen()) { closeModals(); return; }
+    if (e.target.matches('input, textarea, select')) {
+      if (e.key === 'Escape' && editingDate) { e.preventDefault(); closeEditor(); }
+      return;
+    }
+    if (anyModalOpen()) return;
+    if (e.key === 'ArrowLeft') {
+      viewMonday = addDays(viewMonday, -7);
+      renderAll();
+    } else if (e.key === 'ArrowRight') {
+      viewMonday = addDays(viewMonday, 7);
+      renderAll();
+    } else if (e.key === 'Escape' && editingDate) {
+      closeEditor();
+    }
+  });
+
+  // ---- Export ----
+  document.getElementById('export-btn').addEventListener('click', () => {
+    const data = loadData();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `training-log-${fmtDate(new Date())}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('clear-all').addEventListener('click', () => {
+    if (!confirm('Delete ALL data? This cannot be undone.')) return;
+    saveData(normalize({ days: {}, weeks: {} }));
+    closeEditor();
+    renderAll();
+  });
+
+  // ---- Import JSON (restore an export; old & new formats both work) ----
+  document.getElementById('import-json-btn').addEventListener('click', () => {
+    document.getElementById('import-json-file').click();
+  });
+  document.getElementById('import-json-file').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const imported = normalize(JSON.parse(ev.target.result));
+        if (!confirm('Import this JSON? Days/weeks with matching dates will be overwritten; everything else is kept.')) {
+          e.target.value = ''; return;
+        }
+        const data = loadData();
+        let dayCount = 0, weekCount = 0;
+        Object.entries(imported.days).forEach(([k, v]) => { data.days[k] = v; dayCount++; });
+        Object.entries(imported.weeks).forEach(([k, v]) => { data.weeks[k] = v; weekCount++; });
+        if (imported.settings) data.settings = imported.settings;
+        saveData(normalize(data));
+        renderAll();
+        toast(`Imported ${dayCount} days, ${weekCount} weeks`);
+      } catch (err) {
+        console.error(err);
+        alert('JSON import failed: ' + err.message);
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  // ---- Import xlsx ----
+  function parsePm(text) {
+    if (!text || typeof text !== 'string') return null;
+    const split = text.split(/\s*(?:\||\/\/)\s*(?=PM:|pm:)/i);
+    if (split.length < 2) return null;
+    const amRaw = split[0].replace(/^AM:\s*/i, '').trim();
+    const pmRaw = split.slice(1).join(' | ').replace(/^PM:\s*/i, '').trim();
+    return { am: amRaw, pm: pmRaw };
+  }
+
+  function extractMiles(text) {
+    if (!text) return '';
+    const m = text.match(/(\d+(?:\.\d+)?)\s*(?:mi(?:les?)?|total|miles)\b/i);
+    if (m) return m[1];
+    const m2 = text.match(/^(\d+(?:\.\d+)?)\s+(?:with|w\/|miles|easy)/i);
+    if (m2) return m2[1];
+    return '';
+  }
+
+  function extractPace(text) {
+    if (!text) return '';
+    const m = text.match(/(\d:\d{2}(?:\.\d+)?)\s*\/\s*mi/i) || text.match(/@\s*(\d:\d{2}(?:\.\d+)?)\s*pace/i);
+    return m ? m[1] : '';
+  }
+
+  function extractLift(text) {
+    if (!text) return '';
+    const m = text.match(/\+\s*lift[^.]*/i);
+    return m ? m[0].replace(/^\+\s*/, '').trim() : '';
+  }
+
+  function rowToEntries(row, mondayDate) {
+    const out = { days: {}, reflection: '' };
+    for (let i = 0; i < 7; i++) {
+      const cell = row[i + 1];
+      if (cell === undefined || cell === null || cell === '') continue;
+      const text = String(cell).trim();
+      if (!text) continue;
+      const key = fmtDate(addDays(mondayDate, i));
+      const split = parsePm(text);
+      const entry = {};
+      if (split) {
+        entry.am = { miles: extractMiles(split.am), pace: extractPace(split.am), notes: split.am, type: 'Easy', workout: '', shoe: '' };
+        entry.pm = { miles: extractMiles(split.pm), pace: extractPace(split.pm), notes: split.pm, type: 'Easy', workout: '', shoe: '' };
+      } else {
+        entry.am = { miles: extractMiles(text), pace: extractPace(text), notes: text, type: 'Easy', workout: '', shoe: '' };
+      }
+      const lift = extractLift(text);
+      if (lift) entry.lift = lift;
+      out.days[key] = entry;
+    }
+    if (row[9]) out.reflection = String(row[9]).trim();
+    return out;
+  }
+
+  document.getElementById('import-btn').addEventListener('click', () => {
+    document.getElementById('import-file').click();
+  });
+
+  document.getElementById('import-file').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true });
+        const data = loadData();
+        let importedDays = 0;
+        let importedWeeks = 0;
+
+        rows.forEach((row) => {
+          if (!row || row.length === 0) return;
+          const serial = row[0];
+          if (typeof serial !== 'number' || serial < 30000 || serial > 60000) return;
+          const m = getMonday(excelSerialToDate(serial));
+          const parsed = rowToEntries(row, m);
+          Object.entries(parsed.days).forEach(([k, v]) => {
+            data.days[k] = v;
+            importedDays++;
+          });
+          if (parsed.reflection) {
+            const wk = fmtDate(m);
+            if (!data.weeks[wk]) data.weeks[wk] = {};
+            data.weeks[wk].reflection = parsed.reflection;
+            importedWeeks++;
+          }
+        });
+
+        saveData(normalize(data));
+        renderAll();
+        toast(`Imported ${importedDays} days, ${importedWeeks} reflections`);
+      } catch (err) {
+        console.error(err);
+        alert('Import failed: ' + err.message);
+      }
+      e.target.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  // ---- Init ----
+  checkStorage();
+  renderAll();
+})();
+</script>
+</body>
+</html>
